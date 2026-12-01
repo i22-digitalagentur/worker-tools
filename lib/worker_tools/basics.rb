@@ -41,7 +41,7 @@ module WorkerTools
 
     def wrapper_methods
       self.class.read_wrappers.map do |wrapper|
-        symbolized_method = :"with_wrapper_#{wrapper}"
+        symbolized_method = "with_wrapper_#{wrapper}".to_sym
         raise "Missing wrapper #{wrapper}" unless respond_to?(symbolized_method)
 
         symbolized_method
@@ -54,9 +54,7 @@ module WorkerTools
       finalize
     # this time we do want to catch Exception to attempt to handle some of the
     # critical errors.
-    # rubocop:disable Lint/RescueException
     rescue Exception => e
-      # rubocop:enable Lint/RescueException
       state = e.is_a?(WorkerTools::Errors::EmptyFile) ? 'empty' : 'failed'
       save_state_without_validate(state)
 

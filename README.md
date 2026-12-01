@@ -599,7 +599,7 @@ See [CHANGELOG](CHANGELOG.md)
 With a local Ruby (see `.tool-versions`):
 
     $ bin/setup
-    $ bundle exec rake # tests and rubocop
+    $ bundle exec rake
 
 Without one, the same in a container:
 

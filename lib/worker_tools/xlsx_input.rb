@@ -91,7 +91,7 @@ module WorkerTools
     def xlsx_input_columns_hash_check_missing(actual_names, expected_names)
       missing = expected_names.reject do |name|
         matchable = name.is_a?(String) ? xlsx_input_header_normalized(name) : name
-        actual_names.any? { |n| case n when matchable then true end } # rubocop does not like ===
+        actual_names.any? { |n| case n when matchable then true end }
       end
       raise Errors::MissingColumns, "Some columns are missing: #{missing}" unless missing.empty?
     end
@@ -152,7 +152,7 @@ module WorkerTools
 
     def xlsx_input_file_presence_check
       raise Errors::EmptyFile, 'The file does not exist' unless File.exist?(xlsx_input_file_path)
-      raise Errors::EmptyFile, 'The file is empty' if File.empty?(xlsx_input_file_path)
+      raise Errors::EmptyFile, 'The file is empty' if File.zero?(xlsx_input_file_path)
     end
 
     def xlsx_input_foreach

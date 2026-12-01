@@ -3,7 +3,6 @@ require 'rubyXL/convenience_methods'
 require 'tempfile'
 
 module WorkerTools
-  # rubocop:disable-next Metrics/ModuleLength
   module XlsxOutput
     def xlsx_output_entries
       raise "xlsx_output_entries has to be defined in #{self}"
@@ -82,8 +81,6 @@ module WorkerTools
       end
     end
 
-    # rubocop:disable Metrics/AbcSize
-    # rubocop:disable Metrics/MethodLength
     def xlsx_output_insert_rows(spreadsheet, rows, headers, number_formats)
       number_format_by_col_index = Hash(number_formats).each_with_object({}) do |(col, number_format), hash|
         hash[headers.keys.index(col)] = number_format
@@ -104,8 +101,6 @@ module WorkerTools
         end
       end
     end
-    # rubocop:enable Metrics/AbcSize
-    # rubocop:enable Metrics/MethodLength
 
     def xlsx_output_iterators(iterable, compare_hash = nil)
       if iterable.is_a? Hash
