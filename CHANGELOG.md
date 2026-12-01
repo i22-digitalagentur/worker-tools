@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.3.2] - 2026-12-01
+
+### Fixed
+
+- `XlsxInput`: the rows enumerator did not keep the Roo workbook alive. Roo removes the extracted files as soon as the workbook is garbage collected, so reading could fail with `Errno::ENOENT` (`/tmp/roo_.../roo_sheet1`) or, more misleading, with `DuplicatedColumns: [""]`, depending on when the garbage collector ran. All previous versions are affected. `xlsx_rows_enum` now reads the rows through the workbook, which lives as long as the enumerator does.
+
 ## [1.1.0] - 2023-07-13
 
 ### New
