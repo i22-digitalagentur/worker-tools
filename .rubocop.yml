@@ -1,31 +1,19 @@
-# See all options in these files:
-# https://github.com/bbatsov/rubocop/blob/master/config/default.yml
-# https://github.com/bbatsov/rubocop/blob/master/config/enabled.yml
-# https://github.com/bbatsov/rubocop/blob/master/config/disabled.yml
-
-# run bundle exec rubocop -D to see what cop is reporting
-
-# If you want to skip the check for line length in a specific case do:
-# rubocop:disable LineLength
-# superlong-line-with-unavoidable-excesive-length
-# rubocop:enable LineLength
+# bundle exec rubocop -a fixes what can be fixed safely
 
 AllCops:
-  TargetRubyVersion: 2.7
+  TargetRubyVersion: 3.3
+  NewCops: enable
+  SuggestExtensions: false
   Exclude:
     - bin/*
-    - Rakefile
+    - vendor/**/*
 
-Documentation:
-  Enabled: false
-
-Metrics/BlockLength:
+Layout/LineLength:
+  Max: 120
   Exclude:
     - test/**/*
-    - ./*.gemspec
 
-Metrics/LineLength:
-  Max: 120
+Metrics/BlockLength:
   Exclude:
     - test/**/*
 
@@ -33,10 +21,28 @@ Metrics/MethodLength:
   Exclude:
     - test/**/*
 
+Style/Documentation:
+  Enabled: false
+
 Style/FrozenStringLiteralComment:
   Enabled: false
 
-# Although casecmp is more performant, downcase is more readable
-# 'Foo'.downcase.eql?('foo') vs 'Foo'.casecmp('foo').zero?
-Performance/Casecmp:
+# rubygems_mfa_required makes every push ask for an OTP: to be decided together with how we release
+Gemspec/RequireMFA:
+  Enabled: false
+
+# the test classes are defined inside describe blocks
+Lint/ConstantDefinitionInBlock:
+  Exclude:
+    - test/**/*
+
+# public methods the apps override (xlsx_input_headers_present, slack_error_notifier_enabled, ...)
+Naming/PredicateMethod:
+  Enabled: false
+
+# col_1, sheet_1
+Naming/VariableNumber:
+  Enabled: false
+
+Style/SafeNavigationChainLength:
   Enabled: false

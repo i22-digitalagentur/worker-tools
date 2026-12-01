@@ -22,7 +22,7 @@ describe WorkerTools::Benchmark do
     before :each do
       @import = create_import
       @importer = BenchmarkTest.new
-      ::Benchmark.expects(:measure).returns(stub(real: 2))
+      Benchmark.expects(:measure).returns(stub(real: 2))
     end
 
     it 'should call benchmark.measure function' do
@@ -40,7 +40,7 @@ describe WorkerTools::Benchmark do
         raise StandardError
       end
 
-      ::Benchmark.unstub(:measure)
+      Benchmark.unstub(:measure)
 
       assert_raises(StandardError) { @importer.perform(@import) }
       expect(@importer.model.meta['duration'] >= 1).must_equal true

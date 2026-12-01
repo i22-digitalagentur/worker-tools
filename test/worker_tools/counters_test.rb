@@ -71,9 +71,7 @@ describe WorkerTools::Counters do
         @importer.class.read_counters.each do |counter|
           @importer.send("#{counter}=", 5)
           expect(@importer.send(counter)).must_equal 5
-        end
 
-        @importer.class.read_counters.each do |counter|
           @importer.send("#{counter}=", 2)
           expect(@importer.send(counter)).must_equal 2
         end

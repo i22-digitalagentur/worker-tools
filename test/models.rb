@@ -1,12 +1,12 @@
 class Import < ActiveRecord::Base
-  enum state: %w[
+  enum :state, %w[
     waiting
     complete
     complete_with_warnings
     failed
     running
     empty
-  ].map { |e| [e, e] }.to_h
+  ].index_by(&:itself)
 
   attr_accessor :attachments
 

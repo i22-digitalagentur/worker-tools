@@ -1,3 +1,6 @@
+require 'fileutils'
+require 'logger'
+
 module WorkerTools
   module Recorder
     def with_wrapper_recorder(&block)

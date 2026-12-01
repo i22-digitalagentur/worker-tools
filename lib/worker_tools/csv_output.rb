@@ -1,4 +1,5 @@
 require 'csv'
+require 'tempfile'
 
 module WorkerTools
   module CsvOutput

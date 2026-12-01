@@ -1,8 +1,9 @@
 require 'rubyXL'
 require 'rubyXL/convenience_methods'
+require 'tempfile'
 
 module WorkerTools
-  # rubocop:disable Metrics/ModuleLength
+  # rubocop:disable-next Metrics/ModuleLength
   module XlsxOutput
     def xlsx_output_entries
       raise "xlsx_output_entries has to be defined in #{self}"
@@ -144,7 +145,6 @@ module WorkerTools
       )
     end
 
-    # rubocop:disable Metrics/AbcSize
     def xlsx_output_write_sheet(workbook, sheet_content, index)
       sheet = workbook.worksheets[index]
       sheet = workbook.add_worksheet(sheet_content[:label]) if sheet.nil?
@@ -154,7 +154,6 @@ module WorkerTools
       xlsx_output_insert_headers(sheet, sheet_content[:headers])
       xlsx_output_insert_rows(sheet, sheet_content[:rows], sheet_content[:headers], sheet_content[:number_format])
     end
-    # rubocop:enable Metrics/AbcSize
 
     def xlsx_output_write_file
       book = RubyXL::Workbook.new
@@ -167,5 +166,4 @@ module WorkerTools
       xlsx_output_add_attachment
     end
   end
-  # rubocop:enable Metrics/ModuleLength
 end

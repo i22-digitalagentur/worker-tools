@@ -34,6 +34,7 @@
     </li>
     <li><a href="#changelog">Changelog</a></li>
     <li><a href="#requirements">Requirements</a></li>
+    <li><a href="#development">Development</a></li>
     <li><a href="#contributing">Contributing</a></li>
     <li><a href="#license">License</a></li>
     <li><a href="#acknowledgement">Acknowledgement</a></li>
@@ -51,7 +52,7 @@ These modules provide some features and conventions to address the following poi
 - How to log the details
 - How to handle exceptions and send notifications
 - How to process CSV files (as input and output)
-- How to process XLXS files (as input, output coming next)
+- How to process XLSX files (as input and output)
 - How to set options
 
 ## Installation
@@ -78,22 +79,22 @@ An example of this model for an Import using Paperclip would be something like t
 
 ```ruby
 class Import < ApplicationRecord
-  enum state: %w[
+  enum :state, %w[
     waiting
     complete
     complete_with_warnings
     failed
     running
     empty
-  ].map { |e| [e, e] }.to_h
+  ].index_by(&:itself)
 
-  enum kind: { foo: 0, bar: 1 }
+  enum :kind, { foo: 0, bar: 1 }
 
   has_attached_file :attachment
 
   validates :kind, presence: true
   validates :state, presence: true
-  end
+end
 ```
 
 The state `complete` and `failed` are used by the modules. Both `state` and `kind` could be an enum or just a string field. Whether you have one, none or many attachments, and which library you use to handle it's up to you.
@@ -129,7 +130,7 @@ A simple example would be as follows:
 
 ```ruby
 class MyImporter
-  include WorkerTools::Basic
+  include WorkerTools::Basics
   wrappers :basics
 
   def model_class
@@ -152,13 +153,13 @@ By default errors subclassed from WorkerTools::Errors::Silent (such as those rel
 
 ## Module 'Recorder'
 
-Provides some methods to manage a log and the `notes` field of the model. The main methods are `add_info`, `add_log`, and `record` (which both logs and appends the message to the notes field). See all methods in [recorder](/lib/worker_tools/recorder.rb)
+Provides some methods to manage a log and the `notes` field of the model. The main methods are `add_note`, `add_log`, and `record` (which both logs and appends the message to the notes field). See all methods in [recorder](/lib/worker_tools/recorder.rb)
 
-This module has a _recoder_ wrapper that will register the exception details into the log and notes field in case of error:
+This module has a _recorder_ wrapper that will register the exception details into the log and notes field in case of error:
 
 ```ruby
 class MyImporter
-  include WorkerTools::Basic
+  include WorkerTools::Basics
   wrappers :basics, :recorder
   # ...
 end
@@ -184,15 +185,16 @@ Provides a Slack error notifier wrapper. To do this, you need to define SLACK_NO
 
 ```ruby
   class MyImporter
+    include WorkerTools::Basics
     include WorkerTools::SlackErrorNotifier
 
-    wrappers :slack_error_notifier
+    wrappers :basics, :slack_error_notifier
 
-    def perform
-      with_wrapper_logger do
-        # do stuff
-      end
+    def run
+      # do stuff
     end
+
+    # ..
   end
 ```
 
@@ -238,7 +240,7 @@ The following code
 
 ```ruby
 class MyImporter
-  include WorkerTools::Basic
+  include WorkerTools::Basics
   wrappers :basics
 
   def run
@@ -531,7 +533,7 @@ class CsvOutputExample
   end
 
   def csv_output_entries
-    @csv_output_entries ||= User.includes(...).find_each do |user|
+    @csv_output_entries ||= User.includes(...).find_each.lazy.map do |user|
       {
         foo: user.foo,
         bar: user.bar
@@ -576,8 +578,8 @@ class XlsxOutputExample
   def xlsx_output_entries
     @xlsx_output_entries ||= SomeArray.lazy.map do |entry|
       {
-        foo: user.foo,
-        bar: user.bar
+        foo: entry.foo,
+        bar: entry.bar
       }
     end
   end
@@ -590,7 +592,21 @@ See [CHANGELOG](CHANGELOG.md)
 
 ## Requirements
 
-- ruby > 2.3.1
+- ruby >= 3.3
+
+## Development
+
+With a local Ruby (see `.tool-versions`):
+
+    $ bin/setup
+    $ bundle exec rake # tests and rubocop
+
+Without one, the same in a container:
+
+    $ docker compose run --rm dev bin/setup
+    $ docker compose run --rm dev bundle exec rake
+
+CI runs the tests on every supported Ruby and roo major. To do the same locally, see the comments in `compose.yml`.
 
 ## Contributing
 
@@ -612,10 +628,10 @@ The gem is available under the MIT License. See `LICENSE` for more information.
 
 <!--shield-styles-->
 
-[build-badge]: https://travis-ci.org/i22-digitalagentur/worker-tools.svg?branch=master
-[build-url]: https://travis-ci.org/i22-digitalagentur/worker-tools
+[build-badge]: https://github.com/i22-digitalagentur/worker-tools/actions/workflows/ci.yml/badge.svg?branch=master
+[build-url]: https://github.com/i22-digitalagentur/worker-tools/actions/workflows/ci.yml
 [maintained-shield]: https://img.shields.io/badge/Maintained%3F-yes-green.svg?style=flat
-[release-shield]: https://img.shields.io/github/release/i22-digitalagentur/coverage-badge-creator.svg?style=flat
-[release-url]: https://github.com/i22-digitalagentur/worker-tools/releases/
+[release-shield]: https://img.shields.io/gem/v/worker_tools.svg?style=flat
+[release-url]: https://rubygems.org/gems/worker_tools
 [license-shield]: https://img.shields.io/badge/License-MIT-yellow.svg?style=flat
 [license-url]: https://github.com/i22-digitalagentur/worker-tools/blob/master/LICENSE

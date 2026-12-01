@@ -151,7 +151,7 @@ module WorkerTools
 
     def csv_input_file_presence_check
       raise Errors::EmptyFile, 'The file does not exist' unless File.exist?(csv_input_file_path)
-      raise Errors::EmptyFile, 'The file is empty' if File.zero?(csv_input_file_path)
+      raise Errors::EmptyFile, 'The file is empty' if File.empty?(csv_input_file_path)
     end
 
     def csv_input_foreach

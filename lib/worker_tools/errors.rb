@@ -1,15 +1,23 @@
 module WorkerTools
-  Error = Class.new(StandardError)
+  class Error < StandardError
+  end
 
   module Errors
-    Silent = Class.new(Error)
-    WrongNumberOfColumns = Class.new(Silent)
-    DuplicatedColumns = Class.new(Silent)
-    MissingColumns = Class.new(Silent)
+    class Silent < Error
+    end
+
+    class WrongNumberOfColumns < Silent
+    end
+
+    class DuplicatedColumns < Silent
+    end
+
+    class MissingColumns < Silent
+    end
 
     class EmptyFile < Silent
       def initialize(msg = 'The file is empty')
-        super(msg)
+        super
       end
     end
   end

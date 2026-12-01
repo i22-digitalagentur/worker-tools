@@ -41,7 +41,7 @@ module WorkerTools
 
     def wrapper_methods
       self.class.read_wrappers.map do |wrapper|
-        symbolized_method = "with_wrapper_#{wrapper}".to_sym
+        symbolized_method = :"with_wrapper_#{wrapper}"
         raise "Missing wrapper #{wrapper}" unless respond_to?(symbolized_method)
 
         symbolized_method

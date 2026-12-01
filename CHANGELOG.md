@@ -1,10 +1,43 @@
 # Changelog
 
+## [1.4.0] - Unreleased
+
+No changes to the modules or their methods.
+
+### Changed
+
+- Requires Ruby 3.3 or newer.
+- `benchmark` and `csv` are declared as dependencies: they are no longer default gems in current Rubies.
+- The modules require the standard libraries they use (`benchmark`, `tempfile`, `logger`, `fileutils`) instead of relying on something else having loaded them. Outside a full Rails app the `Benchmark` wrapper ended in `NameError: uninitialized constant Benchmark` with Active Record 8.1.
+- The gem package only ships `lib`, the README, the changelog and the license.
+
+### Internal
+
+- GitHub Actions instead of Travis: tests on Ruby 3.3, 3.4 and 4.0 against roo 2, 3 and 4.
+- Current rubocop, run as a rake task instead of as a test.
+- `compose.yml` for developing without a local Ruby.
+
 ## [1.3.2] - 2026-12-01
 
 ### Fixed
 
 - `XlsxInput`: the rows enumerator did not keep the Roo workbook alive. Roo removes the extracted files as soon as the workbook is garbage collected, so reading could fail with `Errno::ENOENT` (`/tmp/roo_.../roo_sheet1`) or, more misleading, with `DuplicatedColumns: [""]`, depending on when the garbage collector ran. All previous versions are affected. `xlsx_rows_enum` now reads the rows through the workbook, which lives as long as the enumerator does.
+
+## [1.3.1] - 2026-01-12
+
+- `CsvInput` and `XlsxInput` raise `Errors::EmptyFile` when the file is missing or has 0 bytes, `Basics` then sets the state `empty`.
+
+## [1.3.0] - 2025-09-24
+
+- `MemoryUsage` wrapper.
+
+## [1.2.0] - 2025-03-18
+
+- `xlsx_output_number_format`.
+
+## [1.1.1] - 2024-02-01
+
+- The `Recorder` logger creates its log directory.
 
 ## [1.1.0] - 2023-07-13
 
@@ -20,6 +53,14 @@
 `WorkerTools::Errors::Invalid` has being replaced with `WorkerTools::Errors::Silent`
 
 The method `non_failure_error?` has being replaced with `silent_error?`
+
+## [1.0.2] - 2022-07-26
+
+- Fixes an error of the `Benchmark` wrapper being raised again in later runs.
+
+## [1.0.1] - 2022-07-24
+
+- The `Benchmark` wrapper records the duration even if the task fails.
 
 ## [1.0.0] - 2022-05-20
 
