@@ -28,6 +28,12 @@ describe WorkerTools::XlsxInput do
     end
   end
 
+  class FooWithSampleFile < Foo
+    def xlsx_input_file_path
+      test_gem_path + '/test/fixtures/sample.xlsx'
+    end
+  end
+
   def setup
     @klass = Foo.new
   end
@@ -124,6 +130,25 @@ describe WorkerTools::XlsxInput do
       )
       header_names = ['COL 3', 'CoL 2', 'Col 1']
       assert_equal({ col_1: 2, col_2: 1, col_3: 0 }, @klass.xlsx_input_mapping_order_for_hash(header_names))
+    end
+  end
+
+  describe '#xlsx_rows_enum' do
+    # Roo removes the extracted files as soon as the workbook is garbage
+    # collected. The enumerator is built in its own frame, so that nothing
+    # but the enumerator itself is left to keep the workbook alive.
+    def rows_enum_of_discarded_reader
+      FooWithSampleFile.new.xlsx_rows_enum
+    end
+
+    it 'can still be read after a garbage collection' do
+      5.times do
+        rows_enum = rows_enum_of_discarded_reader
+        GC.start
+
+        assert_equal ['Col 1', 'Col 2', 'Col 3'], rows_enum.first.map(&:value)
+        assert_equal 3, rows_enum.count
+      end
     end
   end
 

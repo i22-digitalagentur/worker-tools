@@ -131,10 +131,18 @@ module WorkerTools
       model.attachment.path.to_s
     end
 
+    # Roo extracts the file into a temporary directory and removes it as soon
+    # as the workbook is garbage collected. The enumerator that
+    # each_row_streaming returns without a block references the sheet only, so
+    # the rows are read through the workbook instead: whoever holds the
+    # enumerator keeps the extracted files alive.
     def xlsx_rows_enum
       @xlsx_rows_enum ||= begin
         spreadsheet = Roo::Excelx.new(xlsx_input_file_path)
-        spreadsheet.each_row_streaming(sheet: spreadsheet.sheets.first, pad_cells: true)
+        sheet = spreadsheet.sheets.first
+        Enumerator.new do |rows|
+          spreadsheet.each_row_streaming(sheet: sheet, pad_cells: true) { |row| rows << row }
+        end
       end
     end
 
