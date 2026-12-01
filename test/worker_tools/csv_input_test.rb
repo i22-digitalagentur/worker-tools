@@ -1,11 +1,11 @@
 require 'test_helper'
 
 describe WorkerTools::CsvInput do
-  class FooWithoutCsvInputColumns
+  class FooCsvInputWithoutColumns
     include WorkerTools::CsvInput
   end
 
-  class FooWithoutHeaders
+  class FooCsvInputWithoutHeaders
     include WorkerTools::CsvInput
 
     def csv_input_columns
@@ -17,7 +17,7 @@ describe WorkerTools::CsvInput do
     end
   end
 
-  class Foo
+  class FooCsvInput
     include WorkerTools::CsvInput
 
     def csv_input_columns
@@ -29,11 +29,11 @@ describe WorkerTools::CsvInput do
   end
 
   def setup
-    @klass = Foo.new
+    @klass = FooCsvInput.new
   end
 
   it 'raises an error if csv_input_columns are not defined' do
-    err = assert_raises(StandardError) { FooWithoutCsvInputColumns.new.csv_input_columns }
+    err = assert_raises(StandardError) { FooCsvInputWithoutColumns.new.csv_input_columns }
     assert_includes err.message, 'csv_input_columns has to be defined in'
   end
 
@@ -91,7 +91,7 @@ describe WorkerTools::CsvInput do
     end
 
     it 'raises a DuplicatedColumns error on duplicated columns' do
-      csv_enum = [%w[foo foo Col\ 1 Col\ 3], %w[test test2 tes test]]
+      csv_enum = [['foo', 'foo', 'Col 1', 'Col 3'], %w[test test2 tes test]]
       err = assert_raises(WorkerTools::Errors::DuplicatedColumns) { @klass.csv_input_columns_check(csv_enum) }
       assert_includes err.message, 'The file contains duplicated columns:'
     end
@@ -135,25 +135,23 @@ describe WorkerTools::CsvInput do
 
   describe '#csv_input_foreach' do
     it 'should run by default' do
-      @klass.stubs(:csv_input_file_path).returns(test_gem_path + '/test/fixtures/sample.csv')
-      content = []
-      @klass.csv_input_foreach.each { |row| content << row }
+      @klass.stubs(:csv_input_file_path).returns("#{test_gem_path}/test/fixtures/sample.csv")
+      content = @klass.csv_input_foreach.to_a
       assert_equal ({ 'col_1' => 'cell_1.1', 'col_3' => 'cell_1.3' }), content.first
       assert_equal ({ 'col_1' => 'cell_2.1', 'col_3' => 'cell_2.3' }), content.second
     end
 
     it 'should run where all columns are read for hash' do
-      @klass.stubs(:csv_input_file_path).returns(test_gem_path + '/test/fixtures/sample.csv')
+      @klass.stubs(:csv_input_file_path).returns("#{test_gem_path}/test/fixtures/sample.csv")
       @klass.stubs(:csv_input_include_other_columns).returns(true)
-      content = []
-      @klass.csv_input_foreach.each { |row| content << row }
+      content = @klass.csv_input_foreach.to_a
       assert_equal ({ 'col_1' => 'cell_1.1', 'col 2' => 'cell_1.2', 'col_3' => 'cell_1.3' }), content.first
       assert_equal ({ 'col_1' => 'cell_2.1', 'col 2' => 'cell_2.2', 'col_3' => 'cell_2.3' }), content.second
     end
 
     it 'should work with files without headers' do
-      klass = FooWithoutHeaders.new
-      klass.stubs(:csv_input_file_path).returns(test_gem_path + '/test/fixtures/sample_without_headers.csv')
+      klass = FooCsvInputWithoutHeaders.new
+      klass.stubs(:csv_input_file_path).returns("#{test_gem_path}/test/fixtures/sample_without_headers.csv")
 
       content = klass.csv_input_foreach.to_a
       assert_equal ({ 'col_1' => 'cell_1.1', 'col_2' => 'cell_1.2', 'col_3' => 'cell_1.3' }), content.first
@@ -161,13 +159,13 @@ describe WorkerTools::CsvInput do
     end
 
     it 'should raise EmptyFile error when file does not exist' do
-      @klass.stubs(:csv_input_file_path).returns(test_gem_path + '/test/fixtures/nonexistent_file.csv')
+      @klass.stubs(:csv_input_file_path).returns("#{test_gem_path}/test/fixtures/nonexistent_file.csv")
       err = assert_raises(WorkerTools::Errors::EmptyFile) { @klass.csv_input_foreach }
       assert_equal 'The file does not exist', err.message
     end
 
     it 'should raise EmptyFile error when file is empty' do
-      @klass.stubs(:csv_input_file_path).returns(test_gem_path + '/test/fixtures/empty_file')
+      @klass.stubs(:csv_input_file_path).returns("#{test_gem_path}/test/fixtures/empty_file")
       err = assert_raises(WorkerTools::Errors::EmptyFile) { @klass.csv_input_foreach }
       assert_equal 'The file is empty', err.message
     end
@@ -175,7 +173,7 @@ describe WorkerTools::CsvInput do
     it 'should raise MissingColumns when the file is empty
         and csv_input_file_presence_check is overridden
         and the headers are defined' do
-      @klass.stubs(:csv_input_file_path).returns(test_gem_path + '/test/fixtures/empty_file')
+      @klass.stubs(:csv_input_file_path).returns("#{test_gem_path}/test/fixtures/empty_file")
       @klass.stubs(:csv_input_file_presence_check).returns(true)
       err = assert_raises(WorkerTools::Errors::MissingColumns) { @klass.csv_input_foreach }
       assert_equal 'The headers are missing', err.message
@@ -184,8 +182,8 @@ describe WorkerTools::CsvInput do
     it 'should not raise any error when the file is empty
         and csv_input_file_presence_check is overridden
         and the headers are not defined' do
-      klass = FooWithoutHeaders.new
-      klass.stubs(:csv_input_file_path).returns(test_gem_path + '/test/fixtures/empty_file')
+      klass = FooCsvInputWithoutHeaders.new
+      klass.stubs(:csv_input_file_path).returns("#{test_gem_path}/test/fixtures/empty_file")
       klass.stubs(:csv_input_file_presence_check).returns(true)
       content = klass.csv_input_foreach.to_a
       assert_equal [], content

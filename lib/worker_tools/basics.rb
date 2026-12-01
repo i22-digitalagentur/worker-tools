@@ -54,9 +54,7 @@ module WorkerTools
       finalize
     # this time we do want to catch Exception to attempt to handle some of the
     # critical errors.
-    # rubocop:disable Lint/RescueException
     rescue Exception => e
-      # rubocop:enable Lint/RescueException
       state = e.is_a?(WorkerTools::Errors::EmptyFile) ? 'empty' : 'failed'
       save_state_without_validate(state)
 

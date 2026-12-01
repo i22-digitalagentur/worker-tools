@@ -5,7 +5,6 @@ module WorkerTools
     extend ActiveSupport::Concern
 
     included do
-      # rubocop:disable Metrics/MethodLength
       def with_wrapper_memory_usage(&block)
         memory_error = nil
         start_memory = GetProcessMem.new.mb
@@ -22,7 +21,6 @@ module WorkerTools
 
         raise memory_error if memory_error
       end
-      # rubocop:enable Metrics/MethodLength
     end
   end
 end

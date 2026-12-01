@@ -1,3 +1,5 @@
+require 'benchmark'
+
 module WorkerTools
   module Benchmark
     extend ActiveSupport::Concern

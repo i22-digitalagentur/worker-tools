@@ -1,4 +1,16 @@
 source 'https://rubygems.org'
 
-# Specify your gem's dependencies in worker_tools.gemspec
 gemspec
+
+# CI runs the suite against every roo major our apps use (.github/workflows/ci.yml)
+roo_version = ENV.fetch('ROO_VERSION', '')
+gem 'roo', roo_version unless roo_version.empty?
+
+gem 'activerecord'
+gem 'database_cleaner-active_record'
+gem 'minitest'
+gem 'mocha'
+gem 'pry'
+gem 'rake'
+gem 'simplecov'
+gem 'sqlite3'

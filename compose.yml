@@ -1,0 +1,22 @@
+# Local development without a Ruby on the host:
+#
+#   docker compose run --rm dev bin/setup
+#   docker compose run --rm dev bundle exec rake
+#
+# Another Ruby or roo (CI runs all of them, see .github/workflows/ci.yml):
+#
+#   RUBY_VERSION=3.3 ROO_VERSION='~> 2.10' docker compose run --rm dev sh -c 'bundle update && bundle exec rake'
+services:
+  dev:
+    image: ruby:${RUBY_VERSION:-3.4}
+    working_dir: /gem
+    environment:
+      # bundler keeps one directory per Ruby version in there
+      BUNDLE_PATH: /bundle
+      ROO_VERSION: ${ROO_VERSION:-}
+    volumes:
+      - .:/gem
+      - bundle:/bundle
+
+volumes:
+  bundle:

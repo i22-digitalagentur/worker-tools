@@ -1,8 +1,9 @@
 require 'test_helper'
 
 describe WorkerTools::Basics do
-  class Foo
+  class FooBasics
     include WorkerTools::Basics
+
     wrappers
   end
 
@@ -53,7 +54,7 @@ describe WorkerTools::Basics do
   end
 
   it 'raises an error if model class, model kind, or run are not defined' do
-    importer = Foo.new
+    importer = FooBasics.new
 
     err = assert_raises(StandardError) { importer.model_class }
     assert_includes err.message, 'model_class has to be defined'

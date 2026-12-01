@@ -1,12 +1,13 @@
+require 'fileutils'
+require 'logger'
+
 module WorkerTools
   module Recorder
     def with_wrapper_recorder(&block)
       block.yield
     # this time we do want to catch Exception to attempt to handle some of the
     # critical errors.
-    # rubocop:disable Lint/RescueException
     rescue Exception => e
-      # rubocop:enable Lint/RescueException
       record_fail(e)
       raise
     end
@@ -15,9 +16,7 @@ module WorkerTools
       block.yield
     # this time we do want to catch Exception to attempt to handle some of the
     # critical errors.
-    # rubocop:disable Lint/RescueException
     rescue Exception => e
-      # rubocop:enable Lint/RescueException
       add_log(e, :error)
       raise
     end

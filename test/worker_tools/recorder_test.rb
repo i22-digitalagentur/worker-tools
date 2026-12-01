@@ -76,7 +76,7 @@ describe WorkerTools::Recorder do
   describe '#default_message_attrs' do
     it 'returns an object with :message and :level' do
       recorder = ImporterWithRecorder.new
-      expect(recorder.default_message_attrs('foo', :info)).must_equal(message: 'foo', level: :info)
+      expect(recorder.default_message_attrs('foo', :info)).must_equal({ message: 'foo', level: :info })
     end
   end
 
@@ -105,7 +105,7 @@ describe WorkerTools::Recorder do
     importer.record_fail(exception)
     assert_includes import.notes, 'level' => 'error', 'message' => "Error: hello world (Exception)Backtrace:\nfoo\n\thoo"
 
-    log_content = File.open(File.join(log_path, filename)).read
+    log_content = File.read(File.join(log_path, filename))
     assert_includes log_content, 'hello world'
     assert_includes log_content, "Backtrace:\nfoo\n\thoo\n"
   end
@@ -118,7 +118,7 @@ describe WorkerTools::Recorder do
 
     assert_raises(StandardError) { importer.perform }
 
-    log_content = File.open(File.join(log_path, filename)).read
+    log_content = File.read(File.join(log_path, filename))
     assert_includes log_content, 'Some Error'
   end
 

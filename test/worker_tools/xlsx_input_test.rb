@@ -1,11 +1,11 @@
 require 'test_helper'
 
 describe WorkerTools::XlsxInput do
-  class FooWithoutXlsxInputColumns
+  class FooXlsxInputWithoutColumns
     include WorkerTools::XlsxInput
   end
 
-  class FooWithoutHeaders
+  class FooXlsxInputWithoutHeaders
     include WorkerTools::XlsxInput
 
     def xlsx_input_columns
@@ -17,7 +17,7 @@ describe WorkerTools::XlsxInput do
     end
   end
 
-  class Foo
+  class FooXlsxInput
     include WorkerTools::XlsxInput
 
     def xlsx_input_columns
@@ -28,18 +28,18 @@ describe WorkerTools::XlsxInput do
     end
   end
 
-  class FooWithSampleFile < Foo
+  class FooXlsxInputWithSampleFile < FooXlsxInput
     def xlsx_input_file_path
-      test_gem_path + '/test/fixtures/sample.xlsx'
+      "#{test_gem_path}/test/fixtures/sample.xlsx"
     end
   end
 
   def setup
-    @klass = Foo.new
+    @klass = FooXlsxInput.new
   end
 
   it 'raises an error if xlsx_input_columns are not defined' do
-    err = assert_raises(StandardError) { FooWithoutXlsxInputColumns.new.xlsx_input_columns }
+    err = assert_raises(StandardError) { FooXlsxInputWithoutColumns.new.xlsx_input_columns }
     assert_includes err.message, 'xlsx_input_columns has to be defined in'
   end
 
@@ -55,15 +55,15 @@ describe WorkerTools::XlsxInput do
     end
   end
 
-  describe '#cvs_input_value_cleanup' do
+  describe '#xlsx_input_value_cleanup' do
     it 'should remove leading and trailing spaces for strings' do
-      assert_equal 'hallo', @klass.cvs_input_value_cleanup("  \thallo \n\t   \t")
+      assert_equal 'hallo', @klass.xlsx_input_value_cleanup("  \thallo \n\t   \t")
     end
 
     it 'should not cast type' do
-      assert @klass.cvs_input_value_cleanup("  \thallo \n\t   \t").is_a? String
-      assert @klass.cvs_input_value_cleanup(6).is_a? Integer
-      assert @klass.cvs_input_value_cleanup(6.66).is_a? Float
+      assert @klass.xlsx_input_value_cleanup("  \thallo \n\t   \t").is_a? String
+      assert @klass.xlsx_input_value_cleanup(6).is_a? Integer
+      assert @klass.xlsx_input_value_cleanup(6.66).is_a? Float
     end
   end
 
@@ -91,7 +91,7 @@ describe WorkerTools::XlsxInput do
     end
 
     it 'raise a DuplicatedColumns error on duplicated columns' do
-      xlsx_enum = [%w[foo foo Col\ 1 Col\ 3], %w[test test2 tes test]]
+      xlsx_enum = [['foo', 'foo', 'Col 1', 'Col 3'], %w[test test2 tes test]]
       err = assert_raises(WorkerTools::Errors::DuplicatedColumns) { @klass.xlsx_input_columns_check(xlsx_enum) }
       assert_includes err.message, 'The file contains duplicated columns:'
     end
@@ -138,7 +138,7 @@ describe WorkerTools::XlsxInput do
     # collected. The enumerator is built in its own frame, so that nothing
     # but the enumerator itself is left to keep the workbook alive.
     def rows_enum_of_discarded_reader
-      FooWithSampleFile.new.xlsx_rows_enum
+      FooXlsxInputWithSampleFile.new.xlsx_rows_enum
     end
 
     it 'can still be read after a garbage collection' do
@@ -154,25 +154,23 @@ describe WorkerTools::XlsxInput do
 
   describe '#xlsx_input_foreach' do
     it 'should run by default' do
-      @klass.stubs(:xlsx_input_file_path).returns(test_gem_path + '/test/fixtures/sample.xlsx')
-      content = []
-      @klass.xlsx_input_foreach.each { |row| content << row }
+      @klass.stubs(:xlsx_input_file_path).returns("#{test_gem_path}/test/fixtures/sample.xlsx")
+      content = @klass.xlsx_input_foreach.to_a
       assert_equal ({ 'col_1' => 'cell_1.1', 'col_3' => 'cell_1.3' }), content.first
       assert_equal ({ 'col_1' => 'cell_2.1', 'col_3' => 'cell_2.3' }), content.second
     end
 
     it 'should run where all columns are read for hash' do
-      @klass.stubs(:xlsx_input_file_path).returns(test_gem_path + '/test/fixtures/sample.xlsx')
+      @klass.stubs(:xlsx_input_file_path).returns("#{test_gem_path}/test/fixtures/sample.xlsx")
       @klass.stubs(:xlsx_input_include_other_columns).returns(true)
-      content = []
-      @klass.xlsx_input_foreach.each { |row| content << row }
+      content = @klass.xlsx_input_foreach.to_a
       assert_equal ({ 'col_1' => 'cell_1.1', 'col 2' => 'cell_1.2', 'col_3' => 'cell_1.3' }), content.first
       assert_equal ({ 'col_1' => 'cell_2.1', 'col 2' => 'cell_2.2', 'col_3' => 'cell_2.3' }), content.second
     end
 
     it 'should work with files without headers' do
-      klass = FooWithoutHeaders.new
-      klass.stubs(:xlsx_input_file_path).returns(test_gem_path + '/test/fixtures/sample_without_headers.xlsx')
+      klass = FooXlsxInputWithoutHeaders.new
+      klass.stubs(:xlsx_input_file_path).returns("#{test_gem_path}/test/fixtures/sample_without_headers.xlsx")
 
       content = klass.xlsx_input_foreach.to_a
       assert_equal ({ 'col_1' => 'cell_1.1', 'col_2' => 'cell_1.2', 'col_3' => 'cell_1.3' }), content.first
@@ -180,13 +178,13 @@ describe WorkerTools::XlsxInput do
     end
 
     it 'should raise EmptyFile error when file does not exist' do
-      @klass.stubs(:xlsx_input_file_path).returns(test_gem_path + '/test/fixtures/nonexistent_file.xlsx')
+      @klass.stubs(:xlsx_input_file_path).returns("#{test_gem_path}/test/fixtures/nonexistent_file.xlsx")
       err = assert_raises(WorkerTools::Errors::EmptyFile) { @klass.xlsx_input_foreach }
       assert_equal 'The file does not exist', err.message
     end
 
     it 'should raise EmptyFile error when file is empty (0 bytes)' do
-      @klass.stubs(:xlsx_input_file_path).returns(test_gem_path + '/test/fixtures/empty_file')
+      @klass.stubs(:xlsx_input_file_path).returns("#{test_gem_path}/test/fixtures/empty_file")
       err = assert_raises(WorkerTools::Errors::EmptyFile) { @klass.xlsx_input_foreach }
       assert_equal 'The file is empty', err.message
     end

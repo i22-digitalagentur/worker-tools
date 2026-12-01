@@ -9,5 +9,5 @@ end
 FileUtils.mkdir_p(test_tmp_path)
 
 Minitest.after_run do
-  FileUtils.remove_dir(test_tmp_path) if Dir.exist?(test_tmp_path)
+  FileUtils.rm_rf(test_tmp_path)
 end
