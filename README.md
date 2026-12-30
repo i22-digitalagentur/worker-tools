@@ -372,6 +372,24 @@ class MyImporter
 end
 ```
 
+### Check the error rate
+
+Use `validate_error_rate!` in a worker that includes `WorkerTools::Counters`.
+For example, after mapping a batch with counters named `processed` and
+`rejected`, allow at most 5% rejected records.
+
+```ruby
+validate_error_rate!(errors: rejected, total: processed, maximum: 0.05)
+```
+
+Count all processed records in `total`, including rejections. The method
+returns the fraction of rejected records (zero for an empty batch).
+A rate strictly above `maximum` raises `WorkerTools::Errors::ErrorRateExceeded`.
+As with other silent input errors, `wrappers :basics, :recorder, :counters`
+marks the import as failed and records the counts and limit in its notes.
+Choose when to check the rate in your worker. This does not roll back
+previously saved rows.
+
 ## Benchmark
 
 There is a benchmark wrapper that you can use to record the benchmark. The only thing you need to do is to include the benchmark module and append the name to the wrapper array. Below you can see an example of the integration.

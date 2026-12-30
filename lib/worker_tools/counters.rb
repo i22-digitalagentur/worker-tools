@@ -2,6 +2,23 @@ module WorkerTools
   module Counters
     extend ActiveSupport::Concern
 
+    # Counts are supplied explicitly so callers choose when to check and
+    # which rejected records count towards the limit.
+    def validate_error_rate!(errors:, total:, maximum:)
+      unless total.is_a?(Integer) && errors.is_a?(Integer) && errors.between?(0, total)
+        raise ArgumentError, 'Expected integer counts with 0 <= errors <= total'
+      end
+      unless maximum.is_a?(Numeric) && maximum.real? && maximum.between?(0, 1)
+        raise ArgumentError, 'Expected a maximum error rate between 0 and 1'
+      end
+
+      rate = total.zero? ? 0.0 : errors.fdiv(total)
+      return rate if rate <= maximum
+
+      raise Errors::ErrorRateExceeded,
+            format('%d of %d records failed, exceeding the maximum error rate of %g%%', errors, total, maximum * 100)
+    end
+
     included do
       def self.counters(*args)
         @counters ||= args.flatten

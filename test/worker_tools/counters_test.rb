@@ -120,4 +120,59 @@ describe WorkerTools::Counters do
       end
     end
   end
+
+  describe '#validate_error_rate!' do
+    it 'returns the fraction of rejected records, accepting the limit itself and an empty input' do
+      importer = Counter.new
+      assert_equal 0.0, importer.validate_error_rate!(errors: 0, total: 0, maximum: 0)
+      assert_equal 0.2, importer.validate_error_rate!(errors: 2, total: 10, maximum: 0.2)
+    end
+
+    it 'aborts a run above the limit and retains the final counts' do
+      import = create_import
+      importer = Counter.new
+      def importer.run
+        increment_foo(10)
+        increment_bar(3)
+        validate_error_rate!(errors: bar, total: foo, maximum: 0.2)
+        increment_foo
+      end
+
+      importer.perform(import)
+      assert_equal 'failed', import.reload.state
+      assert_equal({ 'foo' => 10, 'bar' => 3 }, import.meta)
+    end
+
+    it 'lets the recorder persist the reason for the failure' do
+      importer = Class.new(Counter) do
+        include WorkerTools::Recorder
+        wrappers :basics, :recorder
+
+        def run
+          validate_error_rate!(errors: 2, total: 3, maximum: 0.5)
+        end
+      end.new
+      importer.stubs(:logger).returns(Logger.new(nil))
+      import = create_import
+
+      importer.perform(import)
+      assert_equal 'failed', import.reload.state
+      assert_equal 'error', import.notes.first['level']
+      assert_includes import.notes.first['message'], '2 of 3 records failed'
+    end
+
+    it 'explains which threshold was exceeded' do
+      error = assert_raises(WorkerTools::Errors::ErrorRateExceeded) do
+        Counter.new.validate_error_rate!(errors: 2, total: 3, maximum: 0.5)
+      end
+      assert_includes error.message, '2 of 3'
+      assert_includes error.message, '50%'
+    end
+
+    it 'rejects impossible counts and out-of-range limits' do
+      [[-1, 1, 0], [1, 0, 1], [1.2, 2, 1], [0, -1, 0], [0, 1, -1], [0, 1, 2]].each do |errors, total, maximum|
+        assert_raises(ArgumentError) { Counter.new.validate_error_rate!(errors: errors, total: total, maximum: maximum) }
+      end
+    end
+  end
 end
