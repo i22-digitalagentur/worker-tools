@@ -36,6 +36,10 @@ module WorkerTools
       model.notes.push(level: attrs[:level], message: attrs[:message])
     end
 
+    def add_info(message)
+      add_note(message, :info)
+    end
+
     def record(message, level = :info)
       add_log(message, level)
       add_note(message, level)

@@ -155,6 +155,10 @@ By default errors subclassed from WorkerTools::Errors::Silent (such as those rel
 
 Provides some methods to manage a log and the `notes` field of the model. The main methods are `add_note`, `add_log`, and `record` (which both logs and appends the message to the notes field). See all methods in [recorder](/lib/worker_tools/recorder.rb)
 
+Use `add_info('Mapped 25 rows')` to add an informational note without
+writing to the log. Informational notes leave the default completion state
+unchanged.
+
 This module has a _recorder_ wrapper that will register the exception details into the log and notes field in case of error:
 
 ```ruby
@@ -225,6 +229,25 @@ end
 See all methods in [csv_output](/lib/worker_tools/csv_output.rb)
 
 ## Module XLSX Input
+
+By default each named header must be present and unique. Use `optional`
+or `allow_repetition` on individual columns when the spreadsheet varies.
+
+```ruby
+def xlsx_input_columns
+  {
+    id: 'ID',
+    description: { match: 'Description', optional: true },
+    links: { match: 'Link', allow_repetition: true }
+  }
+end
+```
+
+`match` accepts the same strings, regular expressions and procs as a plain
+column. A missing optional header gives `nil`. A repeated column always
+gives an array in sheet order, preserving blank cells as `nil`. For example,
+two Link columns with the first cell empty give `[nil, 'second']`. Combine
+both options to get `[]` when there are no matching headers.
 
 See all methods in [xlsx_input](/lib/worker_tools/xlsx_input.rb)
 
@@ -352,6 +375,24 @@ class MyImporter
   # ..
 end
 ```
+
+### Check the error rate
+
+Use `validate_error_rate!` in a worker that includes `WorkerTools::Counters`.
+For example, after mapping a batch with counters named `processed` and
+`rejected`, allow at most 5% rejected records.
+
+```ruby
+validate_error_rate!(errors: rejected, total: processed, maximum: 0.05)
+```
+
+Count all processed records in `total`, including rejections. The method
+returns the fraction of rejected records (zero for an empty batch).
+A rate strictly above `maximum` raises `WorkerTools::Errors::ErrorRateExceeded`.
+As with other silent input errors, `wrappers :basics, :recorder, :counters`
+marks the import as failed and records the counts and limit in its notes.
+Choose when to check the rate in your worker. This does not roll back
+previously saved rows.
 
 ## Benchmark
 

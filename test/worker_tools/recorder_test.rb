@@ -133,4 +133,17 @@ describe WorkerTools::Recorder do
     log_content = File.read(File.join(log_directory, log_file_name))
     assert_includes log_content, 'something'
   end
+
+  it 'stores an informational note without logging or marking a successful run as a warning' do
+    import = create_import
+    importer = ImporterWithRecorder.new
+    importer.expects(:logger).never
+    def importer.run
+      add_info('Mapped 25 rows')
+    end
+
+    importer.perform(import)
+    assert_equal 'complete', import.reload.state
+    assert_equal [{ 'level' => 'info', 'message' => 'Mapped 25 rows' }], import.notes
+  end
 end

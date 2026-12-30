@@ -189,4 +189,51 @@ describe WorkerTools::XlsxInput do
       assert_equal 'The file is empty', err.message
     end
   end
+
+  describe 'column options' do
+    it 'streams repeated headers in sheet order, retaining gaps and unmapped columns' do
+      path = File.join(test_tmp_path, 'repeated.xlsx')
+      book = RubyXL::Workbook.new
+      rows = [
+        ['Link', 'ID', 'Other', ' LINK ', 'link'],
+        [' first ', 1, 'extra', nil, 'last'],
+        ['only', 2]
+      ]
+      rows.each_with_index do |row, i|
+        row.each_with_index { |value, j| book[0].add_cell(i, j, value) unless value.nil? }
+      end
+      book.write(path)
+      @klass.stubs(:xlsx_input_file_path).returns(path)
+      @klass.stubs(:xlsx_input_include_other_columns).returns(true)
+      @klass.stubs(:xlsx_input_columns).returns(
+        id: 'ID',
+        description: { match: 'Description', optional: true },
+        links: { match: 'Link', allow_repetition: true }
+      )
+
+      first, second = @klass.xlsx_input_foreach.to_a
+      assert_equal({ 'id' => 1, 'description' => nil, 'links' => ['first', nil, 'last'], 'other' => 'extra' }, first)
+      assert_equal ['only', nil, nil], second[:links]
+    end
+
+    it 'keeps a consistent array shape for optional and single repeated columns' do
+      @klass.stubs(:xlsx_input_file_path).returns("#{test_gem_path}/test/fixtures/sample.xlsx")
+      @klass.stubs(:xlsx_input_columns).returns(
+        single: { match: /col 1/, allow_repetition: true },
+        absent: { match: ->(name) { name == 'link' }, optional: true, allow_repetition: true },
+        present: { match: 'Col 3', optional: true }
+      )
+      assert_equal({ 'single' => ['cell_1.1'], 'absent' => [], 'present' => 'cell_1.3' }, @klass.xlsx_input_foreach.first)
+    end
+
+    it 'still checks required, optional-but-unique and unrelated columns' do
+      @klass.stubs(:xlsx_input_columns).returns(
+        links: { match: /link/, allow_repetition: true },
+        id: { match: 'ID', optional: true }
+      )
+      assert_raises(WorkerTools::Errors::MissingColumns) { @klass.xlsx_input_columns_check([%w[ID]]) }
+      assert_raises(WorkerTools::Errors::DuplicatedColumns) { @klass.xlsx_input_columns_check([%w[Link ID id]]) }
+      assert_raises(WorkerTools::Errors::DuplicatedColumns) { @klass.xlsx_input_columns_check([%w[Link X x]]) }
+    end
+  end
 end

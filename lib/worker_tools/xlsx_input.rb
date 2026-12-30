@@ -35,6 +35,11 @@ module WorkerTools
     #   segment: /Segment/i,
     #   area: ->(name) { name.downcase == 'area' }
     # }
+    #
+    # A column can also be optional (nil when absent) or repeated (all
+    # matching cells in sheet order, including blanks):
+    # { description: { match: 'Description', optional: true },
+    #   links: { match: 'Link', allow_repetition: true } }
     def xlsx_input_columns
       raise "xlsx_input_columns has to be defined in #{self}"
     end
@@ -83,18 +88,32 @@ module WorkerTools
 
     def xlsx_input_columns_hash_check_duplicates(names)
       dups = names.group_by(&:itself).select { |_, v| v.count > 1 }.keys
-      return unless dups.present?
+      dups.reject! do |name|
+        xlsx_input_columns.values.any? do |column|
+          column.is_a?(Hash) && column[:allow_repetition] && xlsx_input_matcher(column) === name
+        end
+      end
+      return if dups.empty?
 
       raise Errors::DuplicatedColumns, "The file contains duplicated columns: #{dups}"
     end
 
     def xlsx_input_columns_hash_check_missing(actual_names, expected_names)
       missing = expected_names.reject do |name|
-        matchable = name.is_a?(String) ? xlsx_input_header_normalized(name) : name
-        actual_names.any? { |n| case n when matchable then true end }
+        next true if name.is_a?(Hash) && name[:optional]
+
+        matcher = xlsx_input_matcher(name)
+        actual_names.any? { |header| matcher === header }
       end
       raise Errors::MissingColumns, "Some columns are missing: #{missing}" unless missing.empty?
     end
+
+    def xlsx_input_matcher(column)
+      match = column.is_a?(Hash) ? column.fetch(:match) : column
+      match.is_a?(String) ? xlsx_input_header_normalized(match) : match
+    end
+
+    private :xlsx_input_matcher
 
     # Compares the first row (header names) with the xlsx_input_columns hash to find
     # the corresponding positions.
@@ -111,8 +130,12 @@ module WorkerTools
     def xlsx_input_mapping_order_for_hash(header_names)
       filtered_column_names = header_names.map { |n| xlsx_input_header_normalized(n) }
       mapping = xlsx_input_columns.each_with_object({}) do |(k, v), h|
-        matchable = v.is_a?(String) ? xlsx_input_header_normalized(v) : v
-        h[k] = filtered_column_names.index { |n| case n when matchable then true end }
+        matcher = xlsx_input_matcher(v)
+        if v.is_a?(Hash) && v[:allow_repetition]
+          h[k] = filtered_column_names.each_index.select { |i| matcher === filtered_column_names[i] }
+        else
+          h[k] = filtered_column_names.index { |name| matcher === name }
+        end
       end
       return mapping unless xlsx_input_include_other_columns
 
@@ -120,7 +143,7 @@ module WorkerTools
     end
 
     def xlsx_input_mapping_order_with_other_columns(mapping, filtered_column_names)
-      positions_taken = mapping.values
+      positions_taken = mapping.values.flatten
       filtered_column_names.each_with_index do |header, index|
         mapping[header] = index unless positions_taken.include?(index)
       end
@@ -191,7 +214,11 @@ module WorkerTools
 
       def values_to_row(values)
         @mapping_order.each_with_object(HashWithIndifferentAccess.new) do |(k, v), h|
-          h[k] = @cleanup_method.call(values[v].try(:value))
+          if v.is_a?(Array)
+            h[k] = v.map { |index| @cleanup_method.call(values[index].try(:value)) }
+          else
+            h[k] = v.nil? ? nil : @cleanup_method.call(values[v].try(:value))
+          end
         end
       end
     end
