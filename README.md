@@ -155,6 +155,10 @@ By default errors subclassed from WorkerTools::Errors::Silent (such as those rel
 
 Provides some methods to manage a log and the `notes` field of the model. The main methods are `add_note`, `add_log`, and `record` (which both logs and appends the message to the notes field). See all methods in [recorder](/lib/worker_tools/recorder.rb)
 
+Use `add_info('Mapped 25 rows')` to add an informational note without
+writing to the log. Informational notes leave the default completion state
+unchanged.
+
 This module has a _recorder_ wrapper that will register the exception details into the log and notes field in case of error:
 
 ```ruby
