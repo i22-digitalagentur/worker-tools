@@ -226,6 +226,25 @@ See all methods in [csv_output](/lib/worker_tools/csv_output.rb)
 
 ## Module XLSX Input
 
+By default each named header must be present and unique. Use `optional`
+or `allow_repetition` on individual columns when the spreadsheet varies.
+
+```ruby
+def xlsx_input_columns
+  {
+    id: 'ID',
+    description: { match: 'Description', optional: true },
+    links: { match: 'Link', allow_repetition: true }
+  }
+end
+```
+
+`match` accepts the same strings, regular expressions and procs as a plain
+column. A missing optional header gives `nil`. A repeated column always
+gives an array in sheet order, preserving blank cells as `nil`. For example,
+two Link columns with the first cell empty give `[nil, 'second']`. Combine
+both options to get `[]` when there are no matching headers.
+
 See all methods in [xlsx_input](/lib/worker_tools/xlsx_input.rb)
 
 ## Module XLSX Output
